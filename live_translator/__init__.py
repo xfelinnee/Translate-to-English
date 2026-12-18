@@ -1,3 +1,3 @@
-"""Translate to English: live subtitles for Brazilian Portuguese voice chat on Discord."""
+"""Translate to English: live subtitles for Discord voice chat, Portuguese <-> English."""
 
-__version__ = "1.0.3"
+__version__ = "1.1.0"

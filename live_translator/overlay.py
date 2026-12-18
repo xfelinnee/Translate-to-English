@@ -11,6 +11,9 @@ from .theme import DIM, FG, FIELD, OK, WARN
 from .winapi import pretty_hotkey, set_click_through
 
 
+DIRECTION_LABELS = {"pt-en": "PT → EN", "en-pt": "EN → PT"}
+
+
 class Overlay:
     """The always-on-top subtitle window.
 
@@ -92,7 +95,7 @@ class Overlay:
         self.menu = tk.Menu(r, tearoff=0)
         self.menu.add_command(label="Settings…", command=self.open_settings)
         self.menu.add_separator()
-        self.menu.add_checkbutton(label="Also show Portuguese (more GPU)", variable=self.show_pt, command=self.toggle_original)
+        self.menu.add_checkbutton(label="Also show what was said", variable=self.show_pt, command=self.toggle_original)
         self.menu.add_checkbutton(label="Grey live guesses (more GPU)", variable=self.live_preview, command=self.toggle_preview)
         self.menu.add_checkbutton(
             label=f"Lock: mouse goes through ({self.hotkey_label})", variable=self.lock_var,
@@ -233,7 +236,7 @@ class Overlay:
                     self.ready = True
                     self.dot.configure(fg=OK)
                     self.mode = args[0]
-                    self.status_base = f"PT → EN · {self.mode} · {self.device_name}"
+                    self.refresh_status()
                     self._show_status()
                     self._render()
                 elif kind == "toggle_lock":
@@ -319,6 +322,20 @@ class Overlay:
         save_config(self.cfg, UI_KEYS)
 
     # -- actions
+    def refresh_status(self) -> None:
+        arrow = DIRECTION_LABELS.get(self.cfg["direction"], "")
+        self.status_base = f"{arrow} · {self.mode} · {self.device_name}"
+        self._show_status()
+
+    def set_direction(self, direction: str) -> None:
+        self.cfg["direction"] = direction
+        self.preview = ""
+        self.lines.clear()  # old lines are in the other language
+        if self.ready:
+            self.refresh_status()
+        self._render()
+        save_config(self.cfg, UI_KEYS)
+
     def toggle_original(self) -> None:
         self.cfg["show_original"] = self.show_pt.get()
         save_config(self.cfg, UI_KEYS)
@@ -340,7 +357,7 @@ class Overlay:
         self.device_name = name
         self.preview = ""
         if self.ready:
-            self.status_base = f"PT → EN · {self.mode} · {self.device_name}"
+            self.refresh_status()
         self._show_status()
         self._render()
         print(f"Listening to: {name}")

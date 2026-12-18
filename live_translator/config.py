@@ -15,7 +15,9 @@ DEFAULTS: dict = {
     # cards. int8_float16 uses ~1.5 GB less GPU memory, slightly less accurate.
     "compute_type": "float16",
     "cpu_fallback_model": "small",
-    "source_language": "pt",
+    # "pt-en": Portuguese speech -> English subtitles
+    # "en-pt": English speech -> Brazilian Portuguese subtitles
+    "direction": "pt-en",
     "show_original": False,
     # Grey "still talking" guesses. Each one is a full Whisper pass, so they
     # cost GPU time; the final lines are the same either way.
@@ -48,7 +50,9 @@ DEFAULTS: dict = {
 
 # Settings the app changes itself. Only these are written back while it runs,
 # so edits made to config.json by hand in the meantime survive.
-UI_KEYS = ("overlay", "show_original", "live_preview", "silence_end_seconds", "audio_device", "click_through")
+UI_KEYS = (
+    "overlay", "show_original", "live_preview", "silence_end_seconds", "audio_device", "click_through", "direction",
+)
 
 
 def load_config() -> dict:

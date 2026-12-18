@@ -10,6 +10,7 @@ from .theme import BG, DIM, FG, FIELD, KNOB, OK, PANEL, WARN
 if TYPE_CHECKING:
     from .overlay import Overlay
 
+DIRECTIONS = {"pt-en": "Portuguese → English", "en-pt": "English → Portuguese (Brazil)"}
 LOOK_KEYS = ("bg_opacity", "text_opacity", "font_size", "history", "hide_after_seconds", "bg", "fg")
 
 
@@ -47,7 +48,9 @@ class SettingsWindow:
         )
 
         self.heading("Translation")
-        self.check("Also show the Portuguese (more GPU)", ov.show_pt, ov.toggle_original)
+        self.direction_row()
+        self.note("English → Portuguese downloads a 411 MB model the first time.")
+        self.check("Also show what was said, under each line", ov.show_pt, ov.toggle_original)
         self.check("Grey live guesses while talking (more GPU)", ov.live_preview, ov.toggle_preview)
         self.slider(
             "Pause that ends a line", 0.3, 1.5, 0.1, self.cfg["silence_end_seconds"], "{:.1f} s", self._set_pause,
@@ -130,11 +133,29 @@ class SettingsWindow:
         swatch.bind("<Button-1>", pick)
         self.row += 1
 
+    def dropdown(self, text: str, choices: list[str], current: str, on_choose) -> tk.StringVar:
+        self.label(text)
+        var = tk.StringVar(value=current)
+        self._vars.append(var)
+        menu = tk.OptionMenu(self.body, var, *choices, command=on_choose)
+        menu.configure(
+            bg=FIELD, fg=FG, activebackground=FIELD, activeforeground=FG, highlightthickness=0,
+            bd=0, relief="flat", font=("Segoe UI", 9), width=24, anchor="w",
+        )
+        menu["menu"].configure(bg=FIELD, fg=FG, activebackground=OK, activeforeground=BG)
+        menu.grid(row=self.row, column=1, columnspan=2, sticky="we", pady=3)
+        self.row += 1
+        return var
+
+    def direction_row(self) -> None:
+        by_label = {label: key for key, label in DIRECTIONS.items()}
+        self.dropdown(
+            "Direction", list(DIRECTIONS.values()), DIRECTIONS[self.cfg["direction"]],
+            lambda label: self.ov.set_direction(by_label[label]),
+        )
+
     def device_row(self) -> None:
-        self.label("Listen to")
         names = list(dict.fromkeys(self.ov.devices)) or [self.ov.device_name]
-        # Show what is actually being recorded, not just what's saved.
-        var = tk.StringVar(value=self.ov.device_name)
 
         def chosen(name: str) -> None:
             error = self.ov.change_device(name)
@@ -146,15 +167,8 @@ class SettingsWindow:
             self.cfg["audio_device"] = name
             self.ov.save_soon()
 
-        self._vars.append(var)
-        menu = tk.OptionMenu(self.body, var, *names, command=chosen)
-        menu.configure(
-            bg=FIELD, fg=FG, activebackground=FIELD, activeforeground=FG, highlightthickness=0,
-            bd=0, relief="flat", font=("Segoe UI", 9), width=24, anchor="w",
-        )
-        menu["menu"].configure(bg=FIELD, fg=FG, activebackground=OK, activeforeground=BG)
-        menu.grid(row=self.row, column=1, columnspan=2, sticky="we", pady=3)
-        self.row += 1
+        # Show what is actually being recorded, not just what's saved.
+        var = self.dropdown("Listen to", names, self.ov.device_name, chosen)
 
     @staticmethod
     def button(parent, text: str, command) -> tk.Button:
